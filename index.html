@@ -1,88 +1,144 @@
 <!DOCTYPE html>
+<html lang="en">
 
 <head>
-    <title>Self-driving car</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
-        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Network Fundamentals — Self-Driving Cars</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-    <main class="container">
-        <div class="row">
-            <div class="col-3">
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">NN</div>
+                <div class="logo-text">
+                    <h1>Neural Network Fundamentals</h1>
+                    <span>Self-Driving Cars Simulation</span>
+                </div>
+            </div>
+            <div class="controls">
+                <button class="btn" id="saveBtn">Save Best</button>
+                <button class="btn danger" id="deleteBtn">Reset Brain</button>
+                <button class="btn primary" id="restartBtn">New Generation</button>
+            </div>
+        </header>
+
+        <div class="simulation-area">
+            <div class="canvas-container">
                 <canvas id="carCanvas"></canvas>
-            </div>
-            <div class="col-3">
-                <div class="d-flex my-3">
-                    <div class="restart">
-                        <button id="reload-button" class="btn btn-secondary me-2" onclick="reloadTraining()">
-                            <i class="bi bi-play"></i>
-                            <span>Reload training</span>
-                        </button>
+                <div class="canvas-overlay">
+                    <div class="stat-badge">
+                        <span class="label">Generation:</span>
+                        <span class="value" id="genCount">1</span>
                     </div>
-                    <div class="">
-                        <div class="form-floating me-2" style="max-width: 100px;">
-                            <input type="number" id="training-cars" class="form-control me-2" value="1">
-                            <label for="floatingInput">Cars training</label>
-                        </div>
-                        <button id="start-training-mode-button" class="btn btn-primary me-2" onclick="startTraining()">
-                            <i class="bi bi-play"></i>
-                            <span>Start training</span>
-                        </button>
-                        <button id="stop-training-mode-button" class="btn btn-warning me-2 d-none"
-                            onclick="stopTraining()">
-                            <i class="bi bi-stop"></i>
-                            <span>Stop training</span>
-                        </button>
+                    <div class="stat-badge">
+                        <span class="label">Cars Alive:</span>
+                        <span class="value" id="aliveCount">0</span>
                     </div>
-                    <div class="">
-                        <button class="btn btn-success me-2" onclick="save()">
-                            <i class="bi bi-floppy"></i>
-                            <span>Save model</span>
-                        </button>
-                        <button id="discard-button" class="btn btn-danger me-2 d-none" onclick="discard()">
-                            <i class="bi bi-trash"></i>
-                            <span>Discard model</span>
-                        </button>
+                    <div class="stat-badge">
+                        <span class="label">Best Distance:</span>
+                        <span class="value" id="bestDistance">0</span>
                     </div>
-                </div>
-                <div class="card p-3 mt-3 mb-3">
-                    <div class="card-title">
-                        <h5>Input</h5>
-                    </div>
-                    <table id="input-table-container" class="table table-striped"></table>
-                </div>
-
-                <div class="card p-3 mb-3">
-                    <div class="card-title">
-                        <h5>Bias</h5>
-                    </div>
-                    <table id="bias-table-container" class="table table-striped"></table>
-                </div>
-
-                <div class="card p-3 mb-3">
-                    <div class="card-title">
-                        <h5>Output</h5>
-                    </div>
-                    <table id="output-table-container" class="table"></table>
                 </div>
             </div>
-            <div class="col-6" id="network-config">
-                <canvas id="networkCanvas" style="max-height: 800px;"></canvas>
+
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3><span class="dot cyan"></span>Inputs — Sensor Readings</h3>
+                    <p>5 sensor rays detect obstacles, returning values from <code>0.0</code> (no obstacle) to
+                        <code>1.0</code> (touching). These are the network's only perception of the world.</p>
+                </div>
+                <div class="info-card">
+                    <h3><span class="dot magenta"></span>Bias — Decision Threshold</h3>
+                    <p>Each neuron's bias determines how easily it fires. If <code>sum > bias</code>, the neuron
+                        activates. Lower bias = fires easily, higher bias = needs stronger input.</p>
+                </div>
+                <div class="info-card">
+                    <h3><span class="dot yellow"></span>Outputs — Driving Controls</h3>
+                    <p>4 binary outputs: <code>Forward</code>, <code>Left</code>, <code>Right</code>,
+                        <code>Reverse</code>. Each either activates (1) or stays off (0) based on the network's
+                        computation.</p>
+                </div>
             </div>
         </div>
-    </main>
-    <script src="visualizer.js"></script>
-    <script src="network.js"></script>
-    <script src="sensor.js"></script>
-    <script src="utils.js"></script>
-    <script src="road.js"></script>
-    <script src="controls.js"></script>
-    <script src="car.js"></script>
-    <script src="main.js"></script>
+
+        <div class="network-panel">
+            <div class="panel-header">
+                <h2>Neural Network Visualizer</h2>
+            </div>
+            <canvas id="networkCanvas"></canvas>
+
+            <div class="output-indicators">
+                <div class="output-indicator" id="out-forward">
+                    <div class="icon">⬆</div>
+                    <div class="label">Forward</div>
+                </div>
+                <div class="output-indicator" id="out-left">
+                    <div class="icon">⬅</div>
+                    <div class="label">Left</div>
+                </div>
+                <div class="output-indicator" id="out-right">
+                    <div class="icon">➡</div>
+                    <div class="label">Right</div>
+                </div>
+                <div class="output-indicator" id="out-reverse">
+                    <div class="icon">⬇</div>
+                    <div class="label">Reverse</div>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h4>Simulation Settings</h4>
+                <div class="setting-row">
+                    <label>Number of Cars</label>
+                    <input type="number" id="carCount" value="100" min="1" max="500">
+                </div>
+                <div class="setting-row">
+                    <label>Mutation Rate</label>
+                    <input type="range" id="mutationRate" value="10" min="1" max="50">
+                    <span id="mutationValue"
+                        style="font-family: 'JetBrains Mono'; font-size: 0.8rem; color: var(--accent-cyan); min-width: 40px;">10%</span>
+                </div>
+            </div>
+
+            <div class="legend">
+                <div class="legend-title">Network Legend</div>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <div class="swatch" style="background: #00f5ff;"></div>
+                        <span>Active Neuron</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="swatch" style="background: #333344;"></div>
+                        <span>Inactive Neuron</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="swatch" style="background: #f5ff00;"></div>
+                        <span>Positive Weight</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="swatch" style="background: #ff00aa;"></div>
+                        <span>Negative Weight</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/network.js"></script>
+    <script src="js/sensor.js"></script>
+    <script src="js/car.js"></script>
+    <script src="js/road.js"></script>
+    <script src="js/visualizer.js"></script>
+    <script src="js/main.js"></script>
 </body>
 
 </html>

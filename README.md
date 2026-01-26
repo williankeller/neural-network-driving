@@ -59,10 +59,10 @@ Each output is binary (0 or 1), so the car either applies a control or it doesn'
 
 The learning mechanism uses an **evolutionary / genetic algorithm** approach rather than backpropagation:
 
-1. **Spawn** multiple cars (configurable) at the starting position, each with a neural network
-2. If a previously saved brain exists, the first car gets an exact copy and the rest get **mutated** variants (10% mutation strength)
-3. **Mutation** works by blending each weight and bias toward a new random value: `new = lerp(old, random, 0.1)`
-4. All cars drive simultaneously — the one that travels the **furthest without crashing** is considered the best
+1. **Spawn** multiple cars (default 100, configurable via UI) at the starting position, each with a neural network
+2. If a previously saved brain exists, the first car gets an exact copy and the rest get **mutated** variants
+3. **Mutation** works by blending each weight and bias toward a new random value: `new = lerp(old, random, amount)` — the mutation rate is adjustable (1%–50%, default 10%)
+4. All cars drive simultaneously — the one that travels the **furthest without crashing** (highest fitness = greatest negative Y position) is considered the best
 5. **Save** the best car's brain to `localStorage` and repeat
 
 Over many generations, the network converges on weights and biases that produce effective driving behavior.
@@ -70,16 +70,16 @@ Over many generations, the network converges on weights and biases that produce 
 ## Project Structure
 
 ```
-index.html      Entry point — two canvases, control panel, and info tables
-main.js         Application loop, training controls, car generation, animation
-network.js      NeuralNetwork and Level classes (feedforward + mutation)
-car.js          Car physics, collision detection, and neural network integration
-sensor.js       Raycasting system (5 rays, 150px range, 90-degree spread)
-visualizer.js   Real-time neural network graph on canvas
-controls.js     Input handling (keyboard, dummy, or AI-driven)
-road.js         Road geometry and lane calculations
-utils.js        Linear interpolation, line intersection, polygon collision
-style.css       Minimal custom styles (Bootstrap handles the rest)
+index.html        Entry point — two canvases, header controls, info cards, and settings
+style.css         Custom dark theme (Space Grotesk + JetBrains Mono, CSS grid layout)
+js/
+  network.js      NeuralNetwork and Level classes (feedforward + mutation)
+  car.js          Car physics, collision detection, and neural network integration
+  sensor.js       Raycasting system (5 rays, 150px range, 90-degree spread)
+  visualizer.js   Real-time neural network graph on canvas
+  road.js         Road geometry and lane calculations (3-lane road)
+  utils.js        Linear interpolation, line intersection, polygon collision
+  main.js         Application loop, event listeners, car generation, animation
 ```
 
 ## Running the Project
@@ -98,26 +98,31 @@ Then open `http://localhost:8080` in your browser.
 
 ## Interface
 
-The interface is split into three columns:
+The interface uses a two-column layout:
 
-- **Left** — Top-down simulation view showing the road, AI cars (blue), and traffic (red)
-- **Center** — Training controls and real-time tables displaying Input sensor values, Bias values, and Output decisions
-- **Right** — Live visualization of the neural network graph with color-coded connections (red = positive weight, blue = negative weight)
+- **Left — Simulation area**: Top-down view showing the road, AI cars (cyan, semi-transparent) with the best car highlighted, and traffic cars (magenta). An overlay displays live stats: Generation count, Cars Alive, and Best Distance. Below the canvas, three info cards explain Inputs, Bias, and Outputs.
+- **Right — Network panel**: Live neural network visualization with color-coded connections (yellow = positive weight, magenta = negative weight) and active neuron highlighting (cyan glow). Below the graph: output indicators (Forward, Left, Right, Reverse), simulation settings (number of cars, mutation rate slider), and a network legend.
 
 ### Controls
 
 | Button           | Action                                                  |
 |------------------|---------------------------------------------------------|
-| Reload training  | Restart the current training session                    |
-| Start training   | Enable multi-car training mode                          |
-| Stop training    | Return to single-car mode                               |
-| Save model       | Persist the best car's brain to `localStorage`          |
-| Discard model    | Remove the saved brain and start fresh                  |
+| Save Best        | Persist the best car's brain to `localStorage`          |
+| Reset Brain      | Remove the saved brain and start fresh                  |
+| New Generation   | Restart with a new generation of cars                   |
+
+### Settings
+
+| Setting          | Description                                             |
+|------------------|---------------------------------------------------------|
+| Number of Cars   | How many AI cars to spawn per generation (1–500)        |
+| Mutation Rate    | How aggressively to mutate saved brains (1%–50%)        |
 
 ## Technologies
 
 - HTML5 Canvas for rendering
 - Vanilla JavaScript (ES6+ with classes and private methods)
-- Bootstrap 5.3 for UI layout
+- Custom CSS with CSS Grid layout
+- Google Fonts (Space Grotesk, JetBrains Mono)
 - `localStorage` for model persistence
 - No external ML libraries — the neural network is implemented from scratch
