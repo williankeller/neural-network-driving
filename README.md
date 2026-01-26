@@ -68,11 +68,11 @@ The project supports two learning modes, selectable from the UI:
 
 The original approach — learning through random exploration:
 
-1. **Spawn** multiple cars (configurable) at the starting position
-2. If a saved brain exists, the first car gets an exact copy, the rest get **mutated** variants (10% mutation strength)
-3. **Mutation** blends each weight and bias toward a random value: `new = lerp(old, random, 0.1)`
+1. **Spawn** multiple cars (configurable, default 100) at the starting position
+2. If a saved brain exists, the first car gets an exact copy, the rest get **mutated** variants
+3. **Mutation** blends each weight and bias toward a random value: `new = lerp(old, random, rate)`
 4. The car that travels **furthest without crashing** is considered the best
-5. **Save** the best car's brain to `localStorage` and repeat
+5. **Save** the best car's brain to `localStorage` and start a new generation (no page reload)
 
 ### Backpropagation Mode (gradient)
 
@@ -104,16 +104,16 @@ This is fundamentally how LLMs learn from text — they predict the next token, 
 ## Project Structure
 
 ```
-index.html      Entry point — canvases, control panel, learning settings, info tables
-main.js         Application loop, training controls, loss tracking, UI integration
+index.html      Entry point — CSS Grid layout, canvases, control panel, info cards
+main.js         App loop, generation tracking, in-place restart, stats, UI integration
 network.js      NeuralNetwork and Level classes (feedforward, backprop, mutation)
-car.js          Car physics, collision detection, target computation, neural network integration
+car.js          Car physics, collision detection, target computation, neural network
 sensor.js       Raycasting system (5 rays, 150px range, 90-degree spread)
-visualizer.js   Real-time neural network graph on canvas
+visualizer.js   Real-time neural network graph with glow effects and color-coded weights
 controls.js     Input handling (keyboard, dummy, or AI-driven)
 road.js         Road geometry and lane calculations
 utils.js        Sigmoid, softmax, linear interpolation, collision detection
-style.css       Custom styles for loss curve, probability bars, and sliders
+style.css       Dark cyberpunk theme with CSS custom properties
 ```
 
 ## Running the Project
@@ -132,41 +132,41 @@ Then open `http://localhost:8080` in your browser.
 
 ## Interface
 
-The interface is split into three columns:
+The interface uses a dark cyberpunk theme with a two-column CSS Grid layout:
 
-- **Left** — Top-down simulation view showing the road, AI cars (blue), and traffic (red)
-- **Center** — Training controls, learning settings, loss curve, and real-time data tables
-- **Right** — Live visualization of the neural network graph with color-coded connections
+- **Left** — Top-down simulation canvas showing the road, AI cars (cyan), and traffic (magenta), with overlay stat badges for generation count, cars alive, and best distance. Below the canvas are three info cards explaining inputs, sigmoid+bias, and softmax outputs.
+- **Right** — Network panel with live neural network visualization (glow effects, color-coded connections), output direction indicators, softmax probability bars, simulation settings, and LLM feature controls.
 
-### Learning Settings
+### Simulation Controls
+
+| Button | Action |
+|--------|--------|
+| **Save Best** | Persist the best car's brain to `localStorage` (visual feedback on save) |
+| **Reset Brain** | Remove the saved brain and reset generation counter |
+| **New Generation** | Restart simulation in-place without page reload |
+
+### Settings
 
 | Control | Effect |
 |---------|--------|
+| **Number of Cars** | How many AI cars spawn each generation (1-500) |
+| **Mutation Rate** | How much each car's brain varies from the saved best (1-50%) |
 | **Learning Mode** | Switch between Evolution (mutation) and Backpropagation (gradient) |
 | **Temperature** | 0.1 (confident/decisive) to 3.0 (uncertain/exploratory) |
 | **Learning Rate** | 0.001 (slow/stable) to 0.1 (fast/volatile) — backprop mode only |
 
-### Training Controls
+### Live Data
 
-| Button           | Action                                                  |
-|------------------|---------------------------------------------------------|
-| Reload training  | Restart the current training session                    |
-| Start training   | Enable multi-car training mode                          |
-| Stop training    | Return to single-car mode                               |
-| Save model       | Persist the best car's brain to `localStorage`          |
-| Discard model    | Remove the saved brain and start fresh                  |
-
-### Data Tables
-
-- **Input** — Raw sensor readings (5 values, 0-1)
-- **Bias** — First hidden layer bias values
-- **Output (sigmoid)** — Continuous neuron outputs with active highlights (green when > 0.5)
-- **Softmax Probabilities** — Probability distribution with visual bars (sums to 100%)
+- **Output Indicators** — 4 direction boxes showing sigmoid values with active glow when > 0.5
+- **Softmax Probabilities** — Animated gradient bars showing probability distribution (sums to 100%)
+- **Loss Curve** — Real-time chart showing MSE decreasing as the network learns (backprop mode)
+- **Network Visualizer** — Live graph with cyan active neurons, yellow/magenta weight connections, bias arcs, and value labels
 
 ## Technologies
 
 - HTML5 Canvas for rendering
 - Vanilla JavaScript (ES6+ with classes and private methods)
-- Bootstrap 5.3 for UI layout
-- `localStorage` for model persistence
+- CSS Grid + custom properties for layout and dark theme
+- Google Fonts (JetBrains Mono + Space Grotesk)
+- `localStorage` for model and generation persistence
 - No external ML libraries — the neural network, backpropagation, sigmoid, and softmax are all implemented from scratch

@@ -99,14 +99,14 @@ class Sensor {
 
       ctx.beginPath();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "yellow";
+      ctx.strokeStyle = "rgba(0, 245, 255, 0.6)";
       ctx.moveTo(this.rays[i][0].x, this.rays[i][0].y);
       ctx.lineTo(end.x, end.y); // Draw the ray
       ctx.stroke();
 
       ctx.beginPath();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "black";
+      ctx.strokeStyle = "rgba(255, 0, 170, 0.6)";
       ctx.moveTo(this.rays[i][1].x, this.rays[i][1].y);
       ctx.lineTo(end.x, end.y); // Draw the reading
       ctx.stroke();

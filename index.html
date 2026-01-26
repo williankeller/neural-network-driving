@@ -1,149 +1,186 @@
 <!DOCTYPE html>
-
+<html lang="en">
 <head>
-    <title>Self-driving car — Neural Network</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
-        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Network Fundamentals — Self-Driving Cars</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-    <main class="container">
-        <div class="row">
-            <div class="col-3">
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">NN</div>
+                <div class="logo-text">
+                    <h1>Neural Network Fundamentals</h1>
+                    <span>Self-Driving Cars Simulation</span>
+                </div>
+            </div>
+            <div class="header-controls">
+                <button class="btn" id="saveBtn">Save Best</button>
+                <button class="btn danger" id="discardBtn">Reset Brain</button>
+                <button class="btn primary" id="restartBtn">New Generation</button>
+            </div>
+        </header>
+
+        <div class="simulation-area">
+            <div class="canvas-container">
                 <canvas id="carCanvas"></canvas>
-            </div>
-            <div class="col-3">
-                <div class="d-flex my-3">
-                    <div class="restart">
-                        <button id="reload-button" class="btn btn-secondary me-2" onclick="reloadTraining()">
-                            <i class="bi bi-play"></i>
-                            <span>Reload training</span>
-                        </button>
+                <div class="canvas-overlay">
+                    <div class="stat-badge">
+                        <span class="label">Generation:</span>
+                        <span class="value" id="genCount">1</span>
                     </div>
-                    <div class="">
-                        <div class="form-floating me-2" style="max-width: 100px;">
-                            <input type="number" id="training-cars" class="form-control me-2" value="1">
-                            <label for="floatingInput">Cars training</label>
-                        </div>
-                        <button id="start-training-mode-button" class="btn btn-primary me-2" onclick="startTraining()">
-                            <i class="bi bi-play"></i>
-                            <span>Start training</span>
-                        </button>
-                        <button id="stop-training-mode-button" class="btn btn-warning me-2 d-none"
-                            onclick="stopTraining()">
-                            <i class="bi bi-stop"></i>
-                            <span>Stop training</span>
-                        </button>
+                    <div class="stat-badge">
+                        <span class="label">Cars Alive:</span>
+                        <span class="value" id="aliveCount">0</span>
                     </div>
-                    <div class="">
-                        <button class="btn btn-success me-2" onclick="save()">
-                            <i class="bi bi-floppy"></i>
-                            <span>Save model</span>
-                        </button>
-                        <button id="discard-button" class="btn btn-danger me-2 d-none" onclick="discard()">
-                            <i class="bi bi-trash"></i>
-                            <span>Discard model</span>
-                        </button>
+                    <div class="stat-badge">
+                        <span class="label">Best Distance:</span>
+                        <span class="value" id="bestDistance">0</span>
                     </div>
-                </div>
-
-                <!-- Learning Settings -->
-                <div class="card p-3 mb-3">
-                    <div class="card-title">
-                        <h5>Learning Settings</h5>
+                    <div class="stat-badge hidden" id="lossBadge">
+                        <span class="label">Loss:</span>
+                        <span class="value" id="lossValue">—</span>
                     </div>
-
-                    <div class="mb-2">
-                        <label class="form-label mb-1">Learning Mode</label>
-                        <select id="learning-mode" class="form-select form-select-sm"
-                            onchange="onLearningModeChange()">
-                            <option value="evolution" selected>Evolution (mutation)</option>
-                            <option value="backprop">Backpropagation (gradient)</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-2">
-                        <label class="form-label mb-1">
-                            Temperature: <span id="temperature-value">1.00</span>
-                        </label>
-                        <input type="range" class="form-range" id="temperature-slider"
-                            min="0.1" max="3.0" step="0.05" value="1.0"
-                            oninput="onTemperatureChange(this.value)">
-                        <div class="d-flex justify-content-between slider-labels">
-                            <small class="text-muted">Confident</small>
-                            <small class="text-muted">Uncertain</small>
-                        </div>
-                    </div>
-
-                    <div id="learning-rate-group" class="mb-2" style="display:none;">
-                        <label class="form-label mb-1">
-                            Learning Rate: <span id="learning-rate-value">0.010</span>
-                        </label>
-                        <input type="range" class="form-range" id="learning-rate-slider"
-                            min="0.001" max="0.1" step="0.001" value="0.01"
-                            oninput="onLearningRateChange(this.value)">
-                        <div class="d-flex justify-content-between slider-labels">
-                            <small class="text-muted">Slow / stable</small>
-                            <small class="text-muted">Fast / volatile</small>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Loss Curve (visible in backprop mode) -->
-                <div id="loss-curve-card" class="card p-3 mb-3" style="display:none;">
-                    <div class="card-title">
-                        <h5>Loss Curve</h5>
-                    </div>
-                    <canvas id="lossCanvas" height="120"></canvas>
-                    <small class="text-muted mt-1">Lower = the network is learning</small>
-                </div>
-
-                <div class="card p-3 mb-3">
-                    <div class="card-title">
-                        <h5>Input</h5>
-                    </div>
-                    <table id="input-table-container" class="table table-striped"></table>
-                </div>
-
-                <div class="card p-3 mb-3">
-                    <div class="card-title">
-                        <h5>Bias</h5>
-                    </div>
-                    <table id="bias-table-container" class="table table-striped"></table>
-                </div>
-
-                <div class="card p-3 mb-3">
-                    <div class="card-title">
-                        <h5>Output <small class="text-muted fw-normal">(sigmoid)</small></h5>
-                    </div>
-                    <table id="output-table-container" class="table"></table>
-                </div>
-
-                <!-- Softmax Probabilities -->
-                <div class="card p-3 mb-3">
-                    <div class="card-title">
-                        <h5>Softmax Probabilities</h5>
-                    </div>
-                    <table id="softmax-table-container" class="table"></table>
-                    <small class="text-muted">Probability distribution over actions (sums to 100%)</small>
                 </div>
             </div>
-            <div class="col-6" id="network-config">
-                <canvas id="networkCanvas" style="max-height: 800px;"></canvas>
+
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3><span class="dot cyan"></span>Inputs — Sensor Readings</h3>
+                    <p>5 sensor rays detect obstacles, returning values from <code>0.0</code> (no obstacle) to <code>1.0</code> (touching). These are the network's only perception of the world.</p>
+                </div>
+                <div class="info-card">
+                    <h3><span class="dot magenta"></span>Sigmoid + Bias — Continuous Decisions</h3>
+                    <p>Each neuron computes <code>sigmoid(sum + bias)</code>, producing a confidence value between <code>0</code> and <code>1</code>. Bias shifts the activation threshold. Temperature scales the output layer.</p>
+                </div>
+                <div class="info-card">
+                    <h3><span class="dot yellow"></span>Outputs — Softmax Probabilities</h3>
+                    <p>4 outputs (<code>Forward</code>, <code>Left</code>, <code>Right</code>, <code>Reverse</code>) activate above 0.5. Softmax converts them to a probability distribution, like how LLMs pick tokens.</p>
+                </div>
             </div>
         </div>
-    </main>
-    <script src="visualizer.js"></script>
+
+        <div class="network-panel">
+            <div class="panel-header">
+                <h2><span class="icon">&#x2B21;</span> Neural Network Visualizer</h2>
+            </div>
+
+            <canvas id="networkCanvas"></canvas>
+
+            <!-- Output indicators -->
+            <div class="output-indicators">
+                <div class="output-indicator" id="out-forward">
+                    <div class="icon">&#x2B06;</div>
+                    <div class="name">Forward</div>
+                    <div class="val" id="val-forward">0.00</div>
+                </div>
+                <div class="output-indicator" id="out-left">
+                    <div class="icon">&#x2B05;</div>
+                    <div class="name">Left</div>
+                    <div class="val" id="val-left">0.00</div>
+                </div>
+                <div class="output-indicator" id="out-right">
+                    <div class="icon">&#x27A1;</div>
+                    <div class="name">Right</div>
+                    <div class="val" id="val-right">0.00</div>
+                </div>
+                <div class="output-indicator" id="out-reverse">
+                    <div class="icon">&#x2B07;</div>
+                    <div class="name">Reverse</div>
+                    <div class="val" id="val-reverse">0.00</div>
+                </div>
+            </div>
+
+            <!-- Softmax probabilities -->
+            <div class="softmax-section">
+                <h4>Softmax Probabilities</h4>
+                <div id="softmax-container">
+                    <div class="softmax-row"><span class="softmax-label">Forward</span><div class="softmax-bar-bg"><div class="softmax-bar" id="sm-bar-0" style="width:25%"></div></div><span class="softmax-pct" id="sm-pct-0">25.0%</span></div>
+                    <div class="softmax-row"><span class="softmax-label">Left</span><div class="softmax-bar-bg"><div class="softmax-bar" id="sm-bar-1" style="width:25%"></div></div><span class="softmax-pct" id="sm-pct-1">25.0%</span></div>
+                    <div class="softmax-row"><span class="softmax-label">Right</span><div class="softmax-bar-bg"><div class="softmax-bar" id="sm-bar-2" style="width:25%"></div></div><span class="softmax-pct" id="sm-pct-2">25.0%</span></div>
+                    <div class="softmax-row"><span class="softmax-label">Reverse</span><div class="softmax-bar-bg"><div class="softmax-bar" id="sm-bar-3" style="width:25%"></div></div><span class="softmax-pct" id="sm-pct-3">25.0%</span></div>
+                </div>
+            </div>
+
+            <!-- Learning settings -->
+            <div class="settings-section">
+                <h4>Simulation Settings</h4>
+                <div class="setting-row">
+                    <label>Number of Cars</label>
+                    <input type="number" id="carCount" value="100" min="1" max="500">
+                </div>
+                <div class="setting-row">
+                    <label>Mutation Rate</label>
+                    <input type="range" id="mutationRate" value="10" min="1" max="50">
+                    <span class="setting-value" id="mutationValue">10%</span>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h4>LLM-Like Features</h4>
+                <div class="setting-row">
+                    <label>Learning Mode</label>
+                    <select id="learning-mode">
+                        <option value="evolution" selected>Evolution</option>
+                        <option value="backprop">Backpropagation</option>
+                    </select>
+                </div>
+                <div class="setting-row">
+                    <label>Temperature</label>
+                    <input type="range" id="temperature-slider" min="0.1" max="3.0" step="0.05" value="1.0">
+                    <span class="setting-value" id="temperature-value">1.00</span>
+                </div>
+                <div class="setting-row hidden" id="lr-row">
+                    <label>Learning Rate</label>
+                    <input type="range" id="learning-rate-slider" min="0.001" max="0.1" step="0.001" value="0.01">
+                    <span class="setting-value" id="learning-rate-value">0.010</span>
+                </div>
+            </div>
+
+            <!-- Loss curve (backprop mode) -->
+            <div class="loss-section hidden" id="loss-section">
+                <h4>Loss Curve</h4>
+                <canvas id="lossCanvas"></canvas>
+                <div class="loss-hint">Lower = the network is learning</div>
+            </div>
+
+            <!-- Legend -->
+            <div class="legend">
+                <div class="legend-title">Network Legend</div>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <div class="swatch" style="background: #00f5ff;"></div>
+                        <span>Active Neuron</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="swatch" style="background: #333344;"></div>
+                        <span>Inactive Neuron</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="swatch" style="background: #f5ff00;"></div>
+                        <span>Positive Weight</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="swatch" style="background: #ff00aa;"></div>
+                        <span>Negative Weight</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="utils.js"></script>
     <script src="network.js"></script>
     <script src="sensor.js"></script>
-    <script src="utils.js"></script>
     <script src="road.js"></script>
     <script src="controls.js"></script>
     <script src="car.js"></script>
+    <script src="visualizer.js"></script>
     <script src="main.js"></script>
 </body>
-
 </html>

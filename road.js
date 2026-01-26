@@ -29,7 +29,7 @@ class Road{
 
     draw(ctx){
         ctx.lineWidth=5;
-        ctx.strokeStyle="white";
+        ctx.strokeStyle="#2a2a3a";
 
         for(let i=1;i<=this.laneCount-1;i++){
             const x=lerp(
@@ -37,7 +37,7 @@ class Road{
                 this.right,
                 i/this.laneCount
             );
-            
+
             ctx.setLineDash([20,20]);
             ctx.beginPath();
             ctx.moveTo(x,this.top);
@@ -46,6 +46,8 @@ class Road{
         }
 
         ctx.setLineDash([]);
+        ctx.strokeStyle="#00f5ff";
+        ctx.lineWidth=3;
         this.borders.forEach(border=>{
             ctx.beginPath();
             ctx.moveTo(border[0].x,border[0].y);
