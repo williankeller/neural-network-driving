@@ -1,6 +1,5 @@
 
 
-
 #networkCanvas {
     background: var(--bs-black);
     border-radius: var(--bs-border-radius);
@@ -9,16 +8,27 @@
     background:lightgray;
 }
 
-.bias-bar {
-    width: 20px;
-    background-color: blue;
-    position: absolute;
-    bottom: 100px; /* Middle of the container */
-    text-align: center;
-    color: white;
+#lossCanvas {
+    background: #1a1a2e;
+    border-radius: var(--bs-border-radius);
+    width: 100%;
 }
 
-.bias-container {
-    position: relative;
-    border: 1px solid #ccc;
+.slider-labels {
+    margin-top: -4px;
+    font-size: 0.75rem;
+}
+
+.prob-bar {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--bs-primary);
+    transition: width 0.1s ease;
+}
+
+.prob-bar-bg {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--bs-secondary-bg);
+    width: 100%;
 }

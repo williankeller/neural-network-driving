@@ -3,11 +3,48 @@ function lerp(A, B, t) {
 }
 
 /**
+ * Sigmoid activation function.
+ * Maps any real number to a value between 0 and 1.
+ * This is the core activation used in neural networks — unlike the
+ * binary threshold, it produces continuous outputs that represent
+ * degrees of confidence.
+ */
+function sigmoid(x) {
+  return 1 / (1 + Math.exp(-x));
+}
+
+/**
+ * Derivative of the sigmoid function, computed from its output.
+ * Used during backpropagation to determine how much each neuron
+ * contributed to the error.
+ */
+function sigmoidDerivative(output) {
+  return output * (1 - output);
+}
+
+/**
+ * Softmax function — converts raw values into a probability distribution.
+ * This is how LLMs turn output logits into token probabilities.
+ *
+ * Temperature controls the distribution shape:
+ *   - Low temperature (0.1) = peaked, confident (picks one action)
+ *   - Temperature 1.0 = standard probabilities
+ *   - High temperature (3.0) = flat, uncertain (all actions equally likely)
+ */
+function softmax(values, temperature = 1.0) {
+  const scaled = values.map((v) => v / Math.max(temperature, 0.01));
+  const max = Math.max(...scaled);
+  const exps = scaled.map((v) => Math.exp(v - max));
+  const sum = exps.reduce((a, b) => a + b, 0);
+  return exps.map((e) => e / sum);
+}
+
+/**
  * Get intersection of two line segments AB and CD
- * @param {*} A 
- * @param {*} B 
- * @param {*} C 
- * @param {*} D 
+ * @param {*} A
+ * @param {*} B
+ * @param {*} C
+ * @param {*} D
  * @returns {object} {x, y, offset} or null - offset is the distance from the start of the ray to the intersection
  */
 function getIntersection(A, B, C, D) {

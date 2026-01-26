@@ -1,29 +1,9 @@
-async function sendToNeuralNetwork(inputs) {
-  const url = "http://127.0.0.1:5001/neural"; // Replace with your actual URL if different
-  const data = { inputs };
-
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const result = await response.json();
-    console.log("Response from neural network:", result);
-    return result;
-  } catch (error) {
-    console.error("Error sending data to neural network:", error);
-  }
-}
-
 class Car {
+  // Shared settings controlled by the UI
+  static temperature = 1.0;
+  static learningRate = 0.01;
+  static useBackprop = false;
+
   constructor(x, y, width, height, controlType, maxSpeed = 3) {
     this.x = x;
     this.y = y;
@@ -41,9 +21,16 @@ class Car {
 
     if (controlType != "DUMMY") {
       this.sensor = new Sensor(this);
-      this.brain = new NeuralNetwork([this.sensor.rayCount, 6, 4]);
+      // Deeper network: 5 inputs -> 8 hidden -> 6 hidden -> 4 outputs
+      // Adding depth lets the network learn more complex patterns,
+      // similar to how LLMs use many layers to build understanding.
+      this.brain = new NeuralNetwork([this.sensor.rayCount, 8, 6, 4]);
     }
     this.controls = new Controls(controlType);
+
+    // Backpropagation state
+    this.lastOffsets = null;
+    this.lastLoss = 0;
   }
 
   update(roadBorders, traffic) {
@@ -57,20 +44,66 @@ class Car {
       const offsets = this.sensor.readings.map((s) =>
         s == null ? 0 : 1 - s.offset
       );
-      const outputs = NeuralNetwork.feedForward(offsets, this.brain);
+      this.lastOffsets = offsets;
 
-      // Perform an API call to the server to get the outputs
-      //const outputs = sendToNeuralNetwork(offsets)
-
-      console.log(outputs);
+      const outputs = NeuralNetwork.feedForward(
+        offsets,
+        this.brain,
+        Car.temperature
+      );
 
       if (this.useBrain) {
-        this.controls.forward = outputs[0];
-        this.controls.left = outputs[1];
-        this.controls.right = outputs[2];
-        this.controls.reverse = outputs[3];
+        // With sigmoid, outputs are continuous 0-1 values.
+        // Threshold at 0.5 for control decisions.
+        this.controls.forward = outputs[0] > 0.5;
+        this.controls.left = outputs[1] > 0.5;
+        this.controls.right = outputs[2] > 0.5;
+        this.controls.reverse = outputs[3] > 0.5;
+      }
+
+      // Backpropagation: learn from a heuristic "teacher" each frame
+      if (Car.useBackprop && this.useBrain && !this.collision) {
+        const targets = Car.computeTargets(offsets);
+        this.lastLoss = NeuralNetwork.backpropagate(
+          this.brain,
+          targets,
+          Car.learningRate
+        );
       }
     }
+  }
+
+  /**
+   * Compute target outputs from sensor readings.
+   *
+   * This acts as the "training data" — like how LLMs learn from text
+   * examples, the network learns from these rule-based targets.
+   * The rules encode simple driving intuition:
+   *   - Go forward unless blocked ahead
+   *   - Turn away from nearby obstacles
+   *   - Reverse only when fully stuck
+   *
+   * @param {number[]} offsets - Sensor readings [leftFar, left, center, right, rightFar]
+   *                             0 = no obstacle, 1 = very close
+   */
+  static computeTargets(offsets) {
+    const targets = [0, 0, 0, 0];
+
+    // Forward: drive forward unless center sensor detects obstacle
+    targets[0] = 1.0 - offsets[2] * 0.8;
+
+    // Left: turn left when right side has obstacles
+    const rightDanger = (offsets[3] + offsets[4]) / 2;
+    targets[1] = rightDanger * 0.7;
+
+    // Right: turn right when left side has obstacles
+    const leftDanger = (offsets[0] + offsets[1]) / 2;
+    targets[2] = leftDanger * 0.7;
+
+    // Reverse: only when very blocked in front
+    targets[3] = offsets[2] > 0.9 ? 0.3 : 0;
+
+    return targets;
   }
 
   #assessCrash(roadBorders, traffic) {

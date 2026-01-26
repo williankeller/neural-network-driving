@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 
 <head>
-    <title>Self-driving car</title>
+    <title>Self-driving car — Neural Network</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
@@ -49,7 +49,59 @@
                         </button>
                     </div>
                 </div>
-                <div class="card p-3 mt-3 mb-3">
+
+                <!-- Learning Settings -->
+                <div class="card p-3 mb-3">
+                    <div class="card-title">
+                        <h5>Learning Settings</h5>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label mb-1">Learning Mode</label>
+                        <select id="learning-mode" class="form-select form-select-sm"
+                            onchange="onLearningModeChange()">
+                            <option value="evolution" selected>Evolution (mutation)</option>
+                            <option value="backprop">Backpropagation (gradient)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label mb-1">
+                            Temperature: <span id="temperature-value">1.00</span>
+                        </label>
+                        <input type="range" class="form-range" id="temperature-slider"
+                            min="0.1" max="3.0" step="0.05" value="1.0"
+                            oninput="onTemperatureChange(this.value)">
+                        <div class="d-flex justify-content-between slider-labels">
+                            <small class="text-muted">Confident</small>
+                            <small class="text-muted">Uncertain</small>
+                        </div>
+                    </div>
+
+                    <div id="learning-rate-group" class="mb-2" style="display:none;">
+                        <label class="form-label mb-1">
+                            Learning Rate: <span id="learning-rate-value">0.010</span>
+                        </label>
+                        <input type="range" class="form-range" id="learning-rate-slider"
+                            min="0.001" max="0.1" step="0.001" value="0.01"
+                            oninput="onLearningRateChange(this.value)">
+                        <div class="d-flex justify-content-between slider-labels">
+                            <small class="text-muted">Slow / stable</small>
+                            <small class="text-muted">Fast / volatile</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loss Curve (visible in backprop mode) -->
+                <div id="loss-curve-card" class="card p-3 mb-3" style="display:none;">
+                    <div class="card-title">
+                        <h5>Loss Curve</h5>
+                    </div>
+                    <canvas id="lossCanvas" height="120"></canvas>
+                    <small class="text-muted mt-1">Lower = the network is learning</small>
+                </div>
+
+                <div class="card p-3 mb-3">
                     <div class="card-title">
                         <h5>Input</h5>
                     </div>
@@ -65,9 +117,18 @@
 
                 <div class="card p-3 mb-3">
                     <div class="card-title">
-                        <h5>Output</h5>
+                        <h5>Output <small class="text-muted fw-normal">(sigmoid)</small></h5>
                     </div>
                     <table id="output-table-container" class="table"></table>
+                </div>
+
+                <!-- Softmax Probabilities -->
+                <div class="card p-3 mb-3">
+                    <div class="card-title">
+                        <h5>Softmax Probabilities</h5>
+                    </div>
+                    <table id="softmax-table-container" class="table"></table>
+                    <small class="text-muted">Probability distribution over actions (sums to 100%)</small>
                 </div>
             </div>
             <div class="col-6" id="network-config">

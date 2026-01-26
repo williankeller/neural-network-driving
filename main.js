@@ -33,12 +33,10 @@ const startTrainingButton = document.getElementById(
 const stopTrainingButton = document.getElementById("stop-training-mode-button");
 if (isTrainingMode) {
   console.log("Training mode with " + getTotalCars() + " cars");
-  // Add "d-none" class to the button
   startTrainingButton.classList.add("d-none");
   stopTrainingButton.classList.remove("d-none");
 } else {
   console.log("Running mode");
-  // Remove "d-none" class from the button
   startTrainingButton.classList.remove("d-none");
   stopTrainingButton.classList.add("d-none");
 }
@@ -69,6 +67,15 @@ const traffic = [
   new Car(road.getLaneCenter(2), -700, 30, 50, "DUMMY", 2),
 ];
 
+// --- Loss tracking for backpropagation mode ---
+const lossHistory = [];
+const MAX_LOSS_POINTS = 300;
+
+// --- Restore learning mode from localStorage ---
+const savedLearningMode = localStorage.getItem("learningMode") || "evolution";
+document.getElementById("learning-mode").value = savedLearningMode;
+applyLearningMode(savedLearningMode);
+
 animate();
 
 function save() {
@@ -84,7 +91,6 @@ const reloadTraining = () => {
 };
 
 const startTraining = () => {
-  // get value from the "training-cars" input
   const trainingCars = document.getElementById("training-cars").value;
   localStorage.setItem("totalCars", trainingCars);
   localStorage.setItem("trainingMode", true);
@@ -95,7 +101,6 @@ const startTraining = () => {
 const stopTraining = () => {
   localStorage.removeItem("trainingMode");
   localStorage.setItem("totalCars", 1);
-  // Set the number of cars to 1 on the "training-cars" input
   document.getElementById("training-cars").value = 1;
 
   location.reload();
@@ -106,12 +111,44 @@ if (localStorage.getItem("bestBrain")) {
   document.getElementById("discard-button").classList.remove("d-none");
 }
 
-/**
- * Generate obstacles on the course
- *
- * @param {integer} trainingCars
- * @returns
- */
+// --- UI Event Handlers ---
+
+function onTemperatureChange(value) {
+  Car.temperature = parseFloat(value);
+  document.getElementById("temperature-value").textContent =
+    parseFloat(value).toFixed(2);
+}
+
+function onLearningRateChange(value) {
+  Car.learningRate = parseFloat(value);
+  document.getElementById("learning-rate-value").textContent =
+    parseFloat(value).toFixed(3);
+}
+
+function onLearningModeChange() {
+  const mode = document.getElementById("learning-mode").value;
+  localStorage.setItem("learningMode", mode);
+  applyLearningMode(mode);
+}
+
+function applyLearningMode(mode) {
+  const lrGroup = document.getElementById("learning-rate-group");
+  const lossCurveCard = document.getElementById("loss-curve-card");
+
+  if (mode === "backprop") {
+    Car.useBackprop = true;
+    lrGroup.style.display = "block";
+    lossCurveCard.style.display = "block";
+    lossHistory.length = 0;
+  } else {
+    Car.useBackprop = false;
+    lrGroup.style.display = "none";
+    lossCurveCard.style.display = "none";
+  }
+}
+
+// --- Car Generation ---
+
 function generateCars(trainingCars) {
   trainingCars = trainingCars || 1;
 
@@ -122,6 +159,8 @@ function generateCars(trainingCars) {
   return cars;
 }
 
+// --- Animation Loop ---
+
 function animate(time) {
   for (let i = 0; i < traffic.length; i++) {
     traffic[i].update(road.borders, []);
@@ -130,6 +169,14 @@ function animate(time) {
     cars[i].update(road.borders, traffic);
   }
   bestCar = cars.find((c) => c.y == Math.min(...cars.map((c) => c.y)));
+
+  // Track loss in backprop mode
+  if (Car.useBackprop && bestCar.lastLoss > 0) {
+    lossHistory.push(bestCar.lastLoss);
+    if (lossHistory.length > MAX_LOSS_POINTS) {
+      lossHistory.shift();
+    }
+  }
 
   carCanvas.height = window.innerHeight;
   networkCanvas.height = sideColumn.offsetHeight - 80;
@@ -155,6 +202,9 @@ function animate(time) {
   Visualizer.drawNetwork(networkCtx, bestCar.brain);
   requestAnimationFrame(animate);
 
+  // Display data tables
+  const lastLevelIndex = bestCar.brain.levels.length - 1;
+
   displayInputsInTable(
     "input-table-container",
     "Sensor",
@@ -165,46 +215,163 @@ function animate(time) {
     "Bias",
     bestCar.brain.levels[0].biases
   );
-  displayInputsInTable(
+  displayOutputTable(
     "output-table-container",
-    "output",
-    bestCar.brain.levels[1].outputs
+    bestCar.brain.levels[lastLevelIndex].outputs
   );
+  displaySoftmaxTable(
+    "softmax-table-container",
+    bestCar.brain.softmaxOutputs
+  );
+
+  // Draw loss curve if in backprop mode
+  if (Car.useBackprop) {
+    const lossCanvas = document.getElementById("lossCanvas");
+    const lossCtx = lossCanvas.getContext("2d");
+    lossCanvas.width = lossCanvas.parentElement.offsetWidth - 32;
+    drawLossCurve(lossCtx, lossHistory);
+  }
 }
 
-function displayInputsInTable(tableName, tableAction, biases) {
-  const table = document.getElementById(tableName);
-  table.innerHTML = ""; // Clear previous contents
+// --- Display Functions ---
 
-  // Add biases to the table
-  biases.forEach((bias, index) => {
+const OUTPUT_LABELS = ["Forward", "Left", "Right", "Reverse"];
+
+function displayInputsInTable(tableName, tableAction, values) {
+  const table = document.getElementById(tableName);
+  table.innerHTML = "";
+
+  if (!values) return;
+
+  values.forEach((value, index) => {
     const row = document.createElement("tr");
     const cellIndex = document.createElement("td");
     const cellValue = document.createElement("td");
 
-    if (tableAction === "output") {
-      cellValue.textContent = bias.toFixed(0);
-      switch (index) {
-        case 0:
-          cellIndex.textContent = "Forward";
-          break;
-        case 1:
-          cellIndex.textContent = "Left";
-          break;
-        case 2:
-          cellIndex.textContent = "Right";
-          break;
-        case 3:
-          cellIndex.textContent = "Reverse";
-          break;
-      }
-    } else {
-      cellIndex.textContent = `${tableAction} ${index + 1}`;
-      cellValue.textContent = bias.toFixed(4);
-    }
+    cellIndex.textContent = `${tableAction} ${index + 1}`;
+    cellValue.textContent = value.toFixed(4);
 
     row.appendChild(cellIndex);
     row.appendChild(cellValue);
     table.appendChild(row);
   });
+}
+
+function displayOutputTable(tableName, outputs) {
+  const table = document.getElementById(tableName);
+  table.innerHTML = "";
+
+  if (!outputs) return;
+
+  outputs.forEach((value, index) => {
+    const row = document.createElement("tr");
+    const cellLabel = document.createElement("td");
+    const cellValue = document.createElement("td");
+
+    cellLabel.textContent = OUTPUT_LABELS[index] || `Output ${index}`;
+    // Show continuous sigmoid value (0.00 - 1.00) instead of binary 0/1
+    cellValue.textContent = value.toFixed(4);
+
+    // Highlight active outputs (above threshold)
+    if (value > 0.5) {
+      row.classList.add("table-success");
+    }
+
+    row.appendChild(cellLabel);
+    row.appendChild(cellValue);
+    table.appendChild(row);
+  });
+}
+
+function displaySoftmaxTable(tableName, probabilities) {
+  const table = document.getElementById(tableName);
+  table.innerHTML = "";
+
+  if (!probabilities || probabilities.length === 0) return;
+
+  probabilities.forEach((prob, index) => {
+    const row = document.createElement("tr");
+    const cellLabel = document.createElement("td");
+    const cellBar = document.createElement("td");
+
+    cellLabel.textContent = OUTPUT_LABELS[index] || `Action ${index}`;
+    cellLabel.style.width = "90px";
+
+    const pct = (prob * 100).toFixed(1);
+    const barContainer = document.createElement("div");
+    barContainer.className = "prob-bar-bg";
+    const bar = document.createElement("div");
+    bar.className = "prob-bar";
+    bar.style.width = pct + "%";
+    barContainer.appendChild(bar);
+
+    const label = document.createElement("small");
+    label.textContent = pct + "%";
+    label.className = "text-muted";
+
+    cellBar.appendChild(barContainer);
+    cellBar.appendChild(label);
+
+    row.appendChild(cellLabel);
+    row.appendChild(cellBar);
+    table.appendChild(row);
+  });
+}
+
+// --- Loss Curve Drawing ---
+
+function drawLossCurve(ctx, history) {
+  const width = ctx.canvas.width;
+  const height = ctx.canvas.height;
+
+  ctx.clearRect(0, 0, width, height);
+
+  if (history.length < 2) {
+    ctx.fillStyle = "#666";
+    ctx.font = "12px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("Waiting for data...", width / 2, height / 2);
+    return;
+  }
+
+  const padding = 10;
+  const maxLoss = Math.max(...history, 0.01);
+
+  // Draw grid lines
+  ctx.strokeStyle = "#333";
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    const y = padding + (i / 4) * (height - 2 * padding);
+    ctx.beginPath();
+    ctx.moveTo(padding, y);
+    ctx.lineTo(width - padding, y);
+    ctx.stroke();
+  }
+
+  // Draw loss curve
+  ctx.beginPath();
+  ctx.strokeStyle = "#00ff88";
+  ctx.lineWidth = 1.5;
+
+  for (let i = 0; i < history.length; i++) {
+    const x =
+      padding + (i / (history.length - 1)) * (width - 2 * padding);
+    const y =
+      height -
+      padding -
+      (history[i] / maxLoss) * (height - 2 * padding);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Label
+  ctx.fillStyle = "#aaa";
+  ctx.font = "10px Arial";
+  ctx.textAlign = "left";
+  ctx.fillText(
+    "Loss: " + history[history.length - 1].toFixed(4),
+    padding + 2,
+    padding + 10
+  );
 }
