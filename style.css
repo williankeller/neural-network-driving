@@ -75,18 +75,6 @@ header {
     gap: 15px;
 }
 
-.logo-icon {
-    width: 40px;
-    height: 40px;
-    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-magenta));
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 18px;
-}
-
 .logo-text h1 {
     font-size: 1.2rem;
     font-weight: 600;
@@ -414,7 +402,15 @@ header {
 
 .output-indicator .icon {
     font-size: 1.2rem;
-    margin-bottom: 5px;
+    margin-bottom: 2px;
+}
+
+.output-indicator .prob {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent-cyan);
+    margin-bottom: 2px;
 }
 
 .output-indicator .label {
@@ -422,6 +418,68 @@ header {
     color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
+}
+
+/* Loss curve */
+.loss-curve-container {
+    padding: 10px 15px;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.loss-curve-container canvas {
+    width: 100%;
+    height: 120px;
+    border-radius: 6px;
+}
+
+/* Training mode toggle */
+.mode-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.mode-option {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.mode-option:hover {
+    border-color: var(--accent-cyan);
+}
+
+.mode-option input[type="radio"] {
+    display: none;
+}
+
+.mode-option input[type="radio"]:checked + .mode-label {
+    color: var(--accent-cyan);
+}
+
+.mode-option:has(input:checked) {
+    border-color: var(--accent-cyan);
+    background: rgba(0, 245, 255, 0.08);
+    box-shadow: 0 0 12px rgba(0, 245, 255, 0.15);
+}
+
+.mode-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.mode-desc {
+    font-size: 0.7rem;
+    color: var(--text-muted);
 }
 
 /* Responsive */

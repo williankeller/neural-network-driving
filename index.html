@@ -17,7 +17,6 @@
     <div class="container">
         <header>
             <div class="logo">
-                <div class="logo-icon">NN</div>
                 <div class="logo-text">
                     <h1>Neural Network Fundamentals</h1>
                     <span>Self-Driving Cars Simulation</span>
@@ -35,11 +34,11 @@
                 <canvas id="carCanvas"></canvas>
                 <div class="canvas-overlay">
                     <div class="stat-badge">
-                        <span class="label">Generation:</span>
+                        <span class="label" id="genLabel">Generation:</span>
                         <span class="value" id="genCount">1</span>
                     </div>
                     <div class="stat-badge">
-                        <span class="label">Cars Alive:</span>
+                        <span class="label" id="aliveLabel">Cars Alive:</span>
                         <span class="value" id="aliveCount">0</span>
                     </div>
                     <div class="stat-badge">
@@ -51,20 +50,20 @@
 
             <div class="info-grid">
                 <div class="info-card">
-                    <h3><span class="dot cyan"></span>Inputs — Sensor Readings</h3>
-                    <p>5 sensor rays detect obstacles, returning values from <code>0.0</code> (no obstacle) to
-                        <code>1.0</code> (touching). These are the network's only perception of the world.</p>
+                    <h3><span class="dot cyan"></span>Sigmoid Activation</h3>
+                    <p>Hidden neurons use <code>1/(1+e^-x)</code> to produce continuous values between
+                        <code>0.0</code> and <code>1.0</code>, expressing degrees of confidence rather than binary
+                        on/off.</p>
                 </div>
                 <div class="info-card">
-                    <h3><span class="dot magenta"></span>Bias — Decision Threshold</h3>
-                    <p>Each neuron's bias determines how easily it fires. If <code>sum > bias</code>, the neuron
-                        activates. Lower bias = fires easily, higher bias = needs stronger input.</p>
+                    <h3><span class="dot magenta"></span>Softmax + Temperature</h3>
+                    <p>The output layer applies <code>softmax</code> to produce a probability distribution.
+                        Temperature controls randomness: low = deterministic, high = exploratory.</p>
                 </div>
                 <div class="info-card">
-                    <h3><span class="dot yellow"></span>Outputs — Driving Controls</h3>
-                    <p>4 binary outputs: <code>Forward</code>, <code>Left</code>, <code>Right</code>,
-                        <code>Reverse</code>. Each either activates (1) or stays off (0) based on the network's
-                        computation.</p>
+                    <h3><span class="dot yellow"></span>Backpropagation</h3>
+                    <p>In backprop mode, the network measures its error with a <code>loss function</code> and adjusts
+                        weights using gradient descent — the same mechanism behind LLMs.</p>
                 </div>
             </div>
         </div>
@@ -78,24 +77,48 @@
             <div class="output-indicators">
                 <div class="output-indicator" id="out-forward">
                     <div class="icon">⬆</div>
+                    <div class="prob">0%</div>
                     <div class="label">Forward</div>
                 </div>
                 <div class="output-indicator" id="out-left">
                     <div class="icon">⬅</div>
+                    <div class="prob">0%</div>
                     <div class="label">Left</div>
                 </div>
                 <div class="output-indicator" id="out-right">
                     <div class="icon">➡</div>
+                    <div class="prob">0%</div>
                     <div class="label">Right</div>
                 </div>
                 <div class="output-indicator" id="out-reverse">
                     <div class="icon">⬇</div>
+                    <div class="prob">0%</div>
                     <div class="label">Reverse</div>
                 </div>
             </div>
 
+            <div class="loss-curve-container">
+                <canvas id="lossCanvas"></canvas>
+            </div>
+
             <div class="settings-section">
-                <h4>Simulation Settings</h4>
+                <h4>Training Mode</h4>
+                <div class="mode-toggle">
+                    <label class="mode-option">
+                        <input type="radio" name="trainingMode" value="evolution" checked>
+                        <span class="mode-label">Evolution</span>
+                        <span class="mode-desc">Mutate &amp; select fittest</span>
+                    </label>
+                    <label class="mode-option">
+                        <input type="radio" name="trainingMode" value="backprop">
+                        <span class="mode-label">Backpropagation</span>
+                        <span class="mode-desc">Gradient descent training</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="settings-section" id="evolutionSettings">
+                <h4>Evolution Settings</h4>
                 <div class="setting-row">
                     <label>Number of Cars</label>
                     <input type="number" id="carCount" value="100" min="1" max="500">
@@ -105,6 +128,22 @@
                     <input type="range" id="mutationRate" value="10" min="1" max="50">
                     <span id="mutationValue"
                         style="font-family: 'JetBrains Mono'; font-size: 0.8rem; color: var(--accent-cyan); min-width: 40px;">10%</span>
+                </div>
+                <div class="setting-row">
+                    <label>Temperature</label>
+                    <input type="range" id="temperatureSlider" value="1.0" min="0.1" max="3.0" step="0.1">
+                    <span id="temperatureValue"
+                        style="font-family: 'JetBrains Mono'; font-size: 0.8rem; color: var(--accent-cyan); min-width: 30px;">1.0</span>
+                </div>
+            </div>
+
+            <div class="settings-section" id="backpropSettings" style="display: none;">
+                <h4>Backpropagation Settings</h4>
+                <div class="setting-row">
+                    <label>Learning Rate</label>
+                    <input type="range" id="learningRateSlider" value="0.05" min="0.001" max="0.2" step="0.001">
+                    <span id="learningRateValue"
+                        style="font-family: 'JetBrains Mono'; font-size: 0.8rem; color: var(--accent-cyan); min-width: 45px;">0.050</span>
                 </div>
             </div>
 
