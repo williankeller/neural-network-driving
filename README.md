@@ -4,6 +4,21 @@ A browser-based self-driving car simulator built from scratch with vanilla JavaS
 
 This project was created as a study exercise to understand how neural networks work at a fundamental level — specifically how **Inputs**, **Biases**, and **Outputs** interact to produce decisions, much like the building blocks behind large language models and other AI systems.
 
+Built with vanilla JavaScript and HTML5 Canvas. No frameworks, no build tools, no ML libraries. Part of the neural network trilogy alongside [neural-network-numbers](https://github.com/williankeller/neural-network-numbers) and [embedding-space-explorer](https://github.com/williankeller/embedding-space-explorer).
+
+![Architecture: 5 → 6 → 4](https://img.shields.io/badge/architecture-5→6→4-00f5ff?style=flat-square)
+![Learning: Genetic Algorithm](https://img.shields.io/badge/learning-genetic%20algorithm-ff00aa?style=flat-square)
+![Cars: up to 500](https://img.shields.io/badge/cars-up%20to%20500-f5ff00?style=flat-square)
+![No Dependencies](https://img.shields.io/badge/dependencies-none-00ff88?style=flat-square)
+
+## Demo
+
+Hosted version: [williankeller.github.io/neural-network-driving](https://williankeller.github.io/neural-network-driving/)
+
+![Cars learning to drive over several generations](docs/demo.gif)
+
+Or run it locally — see [Running the Project](#running-the-project).
+
 ## How It Works
 
 ### The Neural Network
@@ -126,3 +141,7 @@ The interface uses a two-column layout:
 - Google Fonts (Space Grotesk, JetBrains Mono)
 - `localStorage` for model persistence
 - No external ML libraries — the neural network is implemented from scratch
+
+## License
+
+[MIT](LICENSE)
